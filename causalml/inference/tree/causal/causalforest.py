@@ -13,6 +13,7 @@ from sklearn.utils import parallel
 from sklearn.utils.validation import (
     check_is_fitted,
     check_random_state,
+    column_or_1d,
     _check_sample_weight,
     validate_data,
 )
@@ -667,6 +668,7 @@ class CausalRandomForestRegressor(SerializableLearner, ForestRegressor):
             groups_cnt=self.groups_cnt,
             groups_cnt_mode=self.groups_cnt_mode,
         )
+        treatment, y = column_or_1d(treatment), column_or_1d(y)
         X, y = self._estimator._prepare_data(X=X, treatment=treatment, y=y)
         return self._fit(X=X, treatment=treatment, y=y, sample_weight=sample_weight)
 

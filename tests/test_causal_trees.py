@@ -2445,3 +2445,24 @@ def test_causal_forest_oob_score_rejects_cross_validated_pruning():
     np.testing.assert_array_equal(forest.predict(X), effects)
     forest.set_params(ccp_alpha=0.0).fit(X=X, treatment=treatment, y=y)
     assert len(forest.estimators_) == 3
+
+
+@pytest.mark.parametrize("as_column", ["y", "treatment"])
+@pytest.mark.parametrize("make_column", [np.vstack, pd.DataFrame])
+def test_causal_trees_accept_single_columns(make_column, as_column):
+    X, treatment, y = _make_heterogeneous_effect_data(n=500)
+    data = {"treatment": treatment, "y": y}
+    params = {"min_samples_leaf": 20, "random_state": RANDOM_SEED}
+
+    def results():
+        tree = CausalTreeRegressor(groups_cnt=True, node_pvalues=True, **params)
+        ate = tree.estimate_ate(X=X, **data)
+        forest = CausalRandomForestRegressor(n_estimators=3, **params)
+        effects = forest.fit(X=X, **data).predict(X)
+        return ate, tree.predict(X), tree._groups_cnt, tree._node_pvalues, effects
+
+    expected = results()
+    data[as_column] = make_column(data[as_column])
+    assert data[as_column].shape == (len(X), 1)
+    for actual, want in zip(results(), expected):
+        np.testing.assert_equal(actual, want)

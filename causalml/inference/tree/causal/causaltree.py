@@ -12,7 +12,7 @@ from scipy.stats import norm, ttest_ind
 from sklearn.base import RegressorMixin, clone
 from sklearn.model_selection import StratifiedKFold, train_test_split
 from sklearn.utils import Bunch, check_array
-from sklearn.utils.validation import check_is_fitted
+from sklearn.utils.validation import check_is_fitted, column_or_1d
 
 from causalml.inference.meta.utils import (
     _bootstrap_indices,
@@ -308,6 +308,10 @@ class CausalTreeRegressor(SerializableLearner, RegressorMixin, BaseCausalDecisio
                     "structure/estimation split."
                 )
 
+        if prepare_data:
+            # A column would broadcast against a vector to an (n, n) matrix.
+            treatment, y = column_or_1d(treatment), column_or_1d(y)
+
         # Keep original 1d outcomes for post-fit computations
         y_orig = y.copy()
 
@@ -520,6 +524,7 @@ class CausalTreeRegressor(SerializableLearner, RegressorMixin, BaseCausalDecisio
             float, the standard error of the ATE estimate
         """
         n_groups = len(self._group2index)
+        treatment = column_or_1d(treatment)
         yhat = np.atleast_2d(self.predict(X, with_outcomes=True))[:, :n_groups]
         y = np.asarray(y, dtype=float).ravel()
 
